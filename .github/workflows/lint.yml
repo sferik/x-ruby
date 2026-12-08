@@ -4,6 +4,7 @@ on:
     # A tag names a commit whose push ran this workflow already, and a push of a tag skips the paths filter
     branches:
       - "**"
+      - "!dependabot/**"
     paths:
       - "**.rb"
       - "**.rbs"
