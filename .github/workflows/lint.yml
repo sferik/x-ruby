@@ -17,7 +17,7 @@ on:
       - ".rubocop.yml"
       - ".standard.yml"
       - "VERSION"
-      - ".github/workflows/lint.yml"
+      - ".github/workflows/**"
   # Run on a commit that changes none of the paths above, such as documentation alone, before it is tagged, since the
   # workflow that pushes the gems waits for this one to pass on the tagged commit: gh workflow run <file> --ref main
   workflow_dispatch:
@@ -34,7 +34,7 @@ on:
       - ".rubocop.yml"
       - ".standard.yml"
       - "VERSION"
-      - ".github/workflows/lint.yml"
+      - ".github/workflows/**"
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -54,3 +54,10 @@ jobs:
         ruby-version: "3.4"
         bundler-cache: true
     - run: bundle exec rake signatures
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: docker://rhysd/actionlint:1.7.12
+      with:
+        args: -color
