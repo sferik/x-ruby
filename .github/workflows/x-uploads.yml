@@ -53,8 +53,32 @@ jobs:
         bundler-cache: true
         working-directory: x-uploads
     - run: bundle exec rake test
-  mutant:
+  # On a pull request, only mutate the subjects whose source changed since the base branch, because changes that only
+  # touch tests are covered by the full run on push
+  mutant-changed:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: "3.4"
+        bundler-cache: true
+        working-directory: x-uploads
+    - env:
+        BASE_REF: ${{ github.base_ref }}
+      run: bundle exec mutant run --jobs "$(nproc)" --since "origin/$BASE_REF"
+  # Everywhere else, mutate every subject, split across shards that each take every Nth subject for a similar mix
+  mutant-full:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    name: mutant-full (shard ${{ matrix.shard }} of 4)
     steps:
     - uses: actions/checkout@v7
     - uses: ruby/setup-ruby@v1
@@ -62,7 +86,18 @@ jobs:
         ruby-version: "3.4"
         bundler-cache: true
         working-directory: x-uploads
-    - run: bundle exec rake mutant
+    - env:
+        SHARD: ${{ matrix.shard }}
+        SHARDS: 4
+      run: |
+        mapfile -t subjects < <(bundle exec mutant environment subject list |
+          grep '^X' | awk -v n="$SHARDS" -v i="$SHARD" 'NR % n == i')
+        if [ "${#subjects[@]}" = 0 ]; then
+          echo "::error::Found no subjects for shard $SHARD"
+          exit 1
+        fi
+        echo "Shard $SHARD of $SHARDS: ${#subjects[@]} subjects"
+        bundle exec mutant run --jobs "$(nproc)" -- "${subjects[@]}"
   steep:
     runs-on: ubuntu-latest
     steps:
