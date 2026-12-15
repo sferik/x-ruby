@@ -20,4 +20,6 @@ gem "yardstick", ">= 0.9"
 platforms :mri do
   gem "mutant-minitest", ">= 0.16"
   gem "steep", ">= 2.0"
+  # sig/patches relies on the signatures of ObjectSpace::WeakMap that rbs 4.3 added
+  gem "rbs", ">= 4.3"
 end

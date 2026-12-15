@@ -1,11 +1,28 @@
-# Widen Net::HTTP#set_debug_output to accept nil, which disables debug output, add the p_use_ssl of Net::HTTP.new,
-# which net-http 0.6 takes to connect to a proxy over TLS, and add the setters of the encoding a body is tagged
-# with, which the signatures of net-http leave out
+# Add to the signatures of net-http what x-core relies on and they leave out: the p_use_ssl of Net::HTTP.new, which
+# net-http 0.6 takes to connect to a proxy over TLS, timeouts of nil, which turn a timeout off, ignore_eof, a debug
+# output of anything that takes a String with <<, or nil to turn debug output off, and the setters of the encoding a
+# body is tagged with. Methods net-http declares are widened with overloads, since redefining them is an error.
 module Net
   class HTTP
     def self.new: (String address, ?Integer? port, ?String | :ENV | nil p_addr, ?Integer? p_port, ?String? p_user, ?String? p_pass, ?untyped? p_no_proxy, ?bool? p_use_ssl) -> Net::HTTP
+                | ...
 
-    def set_debug_output: (IO? output) -> void
+    def open_timeout=: (Numeric? value) -> Numeric?
+                     | ...
+
+    def read_timeout=: (Numeric? value) -> Numeric?
+                     | ...
+
+    def write_timeout=: (Numeric? value) -> Numeric?
+                      | ...
+
+    def keep_alive_timeout=: (Numeric value) -> Numeric
+                           | ...
+
+    attr_accessor ignore_eof: bool
+
+    def set_debug_output: (X::_DebugOutput? output) -> void
+                        | ...
 
     def response_body_encoding=: (Encoding | String | bool | nil value) -> (Encoding | String | bool | nil)
   end
