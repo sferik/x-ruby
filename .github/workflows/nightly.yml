@@ -1,0 +1,35 @@
+name: nightly
+# Ruby's development version, to report a break before the release that carries it. It runs once a night rather than on
+# every pull request, and apart from the workflows push.yml waits for, so a failure holds up neither a merge nor a
+# release
+on:
+  schedule:
+    - cron: "53 7 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.gem }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # JRuby is left out, as it is from the other workflows
+        include:
+          - { gem: x-core, directory: x-core, task: test }
+          - { gem: x-resources, directory: x-resources, task: test }
+          - { gem: x-streams, directory: x-streams, task: test }
+          - { gem: x-uploads, directory: x-uploads, task: test }
+          - { gem: x, directory: ., task: "test:x" }
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+    - uses: actions/checkout@v7
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ruby-head
+        bundler-cache: true
+        working-directory: ${{ matrix.directory }}
+    - run: bundle exec rake ${{ matrix.task }}
